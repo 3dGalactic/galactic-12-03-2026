@@ -7,7 +7,7 @@ import { ToastProvider } from './components/Toast';
 import BackToTop from './components/BackToTop';
 import GoogleAnalytics from './components/GoogleAnalytics';
 import SchemaMarkup from './components/SchemaMarkup';
-import AIChatbot from './components/AIChatbot';
+
 
 export const metadata = {
   metadataBase: new URL('https://galactic-3d.com'),
@@ -135,7 +135,6 @@ export default function RootLayout({ children }) {
           </main>
           <Footer />
           <BackToTop />
-          <AIChatbot />
         </ToastProvider>
       </body>
     </html>
