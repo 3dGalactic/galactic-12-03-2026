@@ -11,7 +11,7 @@ export default async function sitemap() {
     { path: '/machines', priority: 0.85, changeFrequency: 'weekly' },
     { path: '/industries', priority: 0.85, changeFrequency: 'weekly' },
     { path: '/contact', priority: 0.90, changeFrequency: 'monthly' },
-    { path: '/upload', priority: 0.90, changeFrequency: 'monthly' },
+    { path: '/upload', priority: 0.10, changeFrequency: 'yearly' }, // only redirects to /contact
     { path: '/projects', priority: 0.80, changeFrequency: 'weekly' },
     { path: '/casestudies', priority: 0.80, changeFrequency: 'weekly' },
     { path: '/research', priority: 0.80, changeFrequency: 'weekly' },
@@ -20,6 +20,13 @@ export default async function sitemap() {
     { path: '/faq', priority: 0.75, changeFrequency: 'monthly' },
     { path: '/careers', priority: 0.70, changeFrequency: 'monthly' },
     { path: '/marketplace', priority: 0.70, changeFrequency: 'weekly' },
+    { path: '/training', priority: 0.75, changeFrequency: 'weekly' },
+    { path: '/equipment', priority: 0.75, changeFrequency: 'monthly' },
+    { path: '/workshops-events', priority: 0.70, changeFrequency: 'weekly' },
+    { path: '/newsletter', priority: 0.60, changeFrequency: 'monthly' },
+    { path: '/hiring', priority: 0.60, changeFrequency: 'monthly' },
+    { path: '/sell', priority: 0.60, changeFrequency: 'monthly' },
+    { path: '/submit', priority: 0.60, changeFrequency: 'monthly' },
     { path: '/terms', priority: 0.30, changeFrequency: 'yearly' },
     { path: '/privacy', priority: 0.30, changeFrequency: 'yearly' },
   ];
