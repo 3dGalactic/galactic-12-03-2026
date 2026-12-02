@@ -100,9 +100,9 @@ export async function POST(req) {
     if (resumeFile && typeof resumeFile === "object" && resumeFile.name) {
       const bytes = await resumeFile.arrayBuffer();
       const buffer = Buffer.from(bytes);
-      if (buffer.byteLength > 10 * 1024 * 1024) {
+      if (buffer.byteLength > 4 * 1024 * 1024) {
         return NextResponse.json(
-          { success: false, message: "Resume file size exceeds 10MB limit." },
+          { success: false, message: "Resume file size exceeds 4MB limit." },
           { status: 400 }
         );
       }
@@ -129,6 +129,25 @@ export async function POST(req) {
       },
       attachments
     );
+
+    // The dispatcher never throws on email failure, so check it here.
+    // Otherwise applicants see "success" while the admin gets nothing.
+    if (!result?.admin?.success) {
+      console.error(
+        "[CAREERS] Admin email NOT sent:",
+        result?.admin?.reason || result?.admin?.error || "unknown reason"
+      );
+      return NextResponse.json(
+        {
+          success: false,
+          message:
+            "We could not deliver your application right now. Please try again later or email us directly at " +
+            ADMIN_EMAIL +
+            ".",
+        },
+        { status: 502 }
+      );
+    }
 
     return NextResponse.json({
       success: true,

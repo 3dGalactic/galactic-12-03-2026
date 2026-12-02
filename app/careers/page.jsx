@@ -343,6 +343,10 @@ function Field({
    PAGE
 ========================================= */
 
+// Vercel rejects request bodies over ~4.5 MB, so keep resumes safely under that.
+const MAX_RESUME_MB = 4;
+const MAX_RESUME_BYTES = MAX_RESUME_MB * 1024 * 1024;
+
 export default function CareersPage() {
 
   /* =========================================
@@ -485,6 +489,14 @@ export default function CareersPage() {
       return;
     }
 
+    if (resume && resume.size > MAX_RESUME_BYTES) {
+      setErrorMessage(
+        `Your resume is ${(resume.size / 1024 / 1024).toFixed(1)} MB. Please upload a file under ${MAX_RESUME_MB} MB (compress the PDF or export a smaller version).`
+      );
+      setPhase("error");
+      return;
+    }
+
     setLoading(true);
     setPhase("processing");
     setSubmittedMessage("");
@@ -506,7 +518,17 @@ export default function CareersPage() {
         body: dataPayload,
       });
 
-      const data = await res.json();
+      let data = {};
+      try {
+        data = await res.json();
+      } catch {
+        if (res.status === 413) {
+          throw new Error(
+            `Your resume is too large. Please upload a file under ${MAX_RESUME_MB} MB.`
+          );
+        }
+        throw new Error("The server sent an unexpected response. Please try again.");
+      }
 
       if (!res.ok || !data.success) {
         throw new Error(data.message || "Failed to submit application");
@@ -786,6 +808,17 @@ export default function CareersPage() {
                     const file =
                       e.target.files[0];
 
+                    if (file && file.size > MAX_RESUME_BYTES) {
+                      setErrorMessage(
+                        `"${file.name}" is ${(file.size / 1024 / 1024).toFixed(1)} MB. Please choose a file under ${MAX_RESUME_MB} MB.`
+                      );
+                      setResume(null);
+                      e.target.value = "";
+                      setPhase("error");
+                      return;
+                    }
+
+                    setErrorMessage("");
                     setResume(file);
                     setPhase("uploaded");
 
