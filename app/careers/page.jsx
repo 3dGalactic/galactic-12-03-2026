@@ -361,6 +361,7 @@ export default function CareersPage() {
   const [consentValid, setConsentValid] = useState(false);
   const [consentError, setConsentError] = useState(false);
   const [submittedMessage, setSubmittedMessage] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
 
   const [phase, setPhase] = useState("idle");
   /*
@@ -458,8 +459,11 @@ export default function CareersPage() {
 
     if (loading) return;
 
+    setErrorMessage("");
+
     if (!consentValid) {
       setConsentError(true);
+      setErrorMessage("Please tick the consent checkbox.");
       setPhase("error");
       return;
     }
@@ -471,6 +475,7 @@ export default function CareersPage() {
       !form.role ||
       !form.about
     ) {
+      setErrorMessage("Please fill in your name, email, position and about-you before submitting.");
       setPhase("error");
       gsap.fromTo(
         formRef.current,
@@ -534,6 +539,7 @@ export default function CareersPage() {
 
     } catch (err) {
       console.error("Application Submission Error:", err);
+      setErrorMessage(err?.message || "Something went wrong. Please try again.");
       setPhase("error");
 
       gsap.to(formRef.current, {
@@ -809,6 +815,12 @@ export default function CareersPage() {
                 error={consentError}
               />
             </div>
+
+            {errorMessage && (
+              <div className="mx-6 sm:mx-8 mb-4 p-4 bg-red-50 border border-red-200 rounded-xl text-center text-red-700 text-xs font-bold">
+                {errorMessage}
+              </div>
+            )}
 
             {submittedMessage && (
               <div className="mx-6 sm:mx-8 p-6 bg-emerald-50 border border-emerald-200 rounded-xl text-center space-y-2 text-[#111111] text-xs font-bold whitespace-pre-line shadow-sm">
