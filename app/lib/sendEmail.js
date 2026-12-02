@@ -235,7 +235,7 @@ export function buildAdminEmailContent(data = {}) {
 
   const userInput = sanitizeString(data.userInput || data.consentInput || "YES I ACCEPT");
   const consentStatus = data.consentStatus || "Accepted";
-  const consentMethod = data.consentMethod || "Typed Confirmation";
+  const consentMethod = data.consentMethod || "Checkbox Confirmation";
 
   let emailSubject = "[Galactic 3D] Production Enquiry";
   const type = (data.type || "").toLowerCase();

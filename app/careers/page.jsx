@@ -510,7 +510,9 @@ export default function CareersPage() {
       /* SUCCESS */
       setPhase("success");
       setSubmittedMessage("Thank you for contacting Galactic 3D.\n\nYour submission has been received successfully.\n\nOur team will review your information and get back to you shortly via email, phone, or WhatsApp.");
-      setConsent(false);
+      setConsentText("");
+      setConsentValid(false);
+      setConsentError(false);
 
       gsap.to(formRef.current, {
         borderColor: "#22c55e",
