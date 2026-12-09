@@ -31,6 +31,7 @@ export default function Contact() {
   const [consentValid, setConsentValid] = useState(false);
   const [consentError, setConsentError] = useState(false);
   const [submittedMessage, setSubmittedMessage] = useState("");
+  const [submissionError, setSubmissionError] = useState("");
   const [activeAccordion, setActiveAccordion] = useState(null);
   const formRef = useRef(null);
 
@@ -42,7 +43,9 @@ export default function Contact() {
     else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email))
       newErrors.email = "Invalid email";
     if (!form.subject) newErrors.subject = "Subject is required";
-    if (!form.message) newErrors.message = "Message is required";
+    if (!form.message.trim()) newErrors.message = "Message is required";
+    else if (form.message.trim().length < 10)
+      newErrors.message = "Please enter at least 10 characters.";
     return newErrors;
   };
 
@@ -80,6 +83,7 @@ export default function Contact() {
     }
     setStatus("loading");
     setSubmittedMessage("");
+    setSubmissionError("");
 
     try {
       const res = await fetch("/api/contact", {
@@ -110,6 +114,7 @@ export default function Contact() {
       }
     } catch (err) {
       console.error("Contact submission error:", err);
+      setSubmissionError(err.message || "Unable to send message. Please try again.");
       setStatus("error");
     }
   };
@@ -154,12 +159,12 @@ export default function Contact() {
                     Direct Email Sent
                   </span>
                   <h3 className="text-2xl font-black mt-3 text-black">
-                    Message Sent Directly to admin@galactic-3d.com
+                    Message Sent Directly to aabid@galactic-3d.com
                   </h3>
                 </div>
 
                 <p className="text-black font-medium text-sm leading-relaxed">
-                  Your inquiry has been logged and sent directly to <strong className="text-emerald-700 font-bold">admin@galactic-3d.com</strong>. Our engineering team will review your message and get back to you shortly.
+                  Your inquiry has been logged and sent directly to <strong className="text-emerald-700 font-bold">aabid@galactic-3d.com</strong>. Our engineering team will review your message and get back to you shortly.
                 </p>
 
                 <div className="pt-2">
@@ -302,6 +307,12 @@ export default function Contact() {
                     <CheckCircle2 className="w-8 h-8 text-emerald-600 mx-auto" />
                     <p>{submittedMessage}</p>
                   </div>
+                )}
+
+                {status === "error" && submissionError && (
+                  <p role="alert" className="text-red-700 text-sm font-bold">
+                    {submissionError}
+                  </p>
                 )}
 
                 {/* ALWAYS-VISIBLE SOLID BLACK SUBMIT BUTTON */}

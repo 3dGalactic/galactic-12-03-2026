@@ -14,6 +14,8 @@ import {
   checkDestinationRateLimit,
   checkOutboundVolumeLimit,
   sendSmtpMail,
+  processCentralizedSubmission,
+  shouldSendUserAutoReply,
   getClientIp,
 } from '../app/lib/sendEmail.js';
 
@@ -160,4 +162,30 @@ test('SMTP Transport: Safe Failure When Unconfigured', async () => {
   assert.equal(result.skipped, true);
 
   if (originalPass) process.env.SMTP_PASS = originalPass;
+});
+
+test('SMTP Dispatcher: Rejects submissions when admin email is not delivered', async () => {
+  const smtpVariables = ['SMTP_PASS', 'EMAIL_PASSWORD'];
+  const originalValues = Object.fromEntries(
+    smtpVariables.map((name) => [name, process.env[name]])
+  );
+  smtpVariables.forEach((name) => delete process.env[name]);
+
+  try {
+    await assert.rejects(
+      processCentralizedSubmission({ name: 'Test User', subject: 'Test', message: 'Test message' }),
+      /Email is not configured/
+    );
+  } finally {
+    for (const [name, value] of Object.entries(originalValues)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
+});
+
+test('SMTP Dispatcher: Does not send a duplicate auto-reply to the admin inbox', () => {
+  assert.equal(shouldSendUserAutoReply('visitor@example.com'), true);
+  assert.equal(shouldSendUserAutoReply('aabid@galactic-3d.com'), false);
+  assert.equal(shouldSendUserAutoReply(' AABID@GALACTIC-3D.COM '), false);
 });

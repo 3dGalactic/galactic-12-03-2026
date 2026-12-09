@@ -1,6 +1,6 @@
 import nodemailer from "nodemailer";
 
-export const ADMIN_EMAIL = process.env.ADMIN_EMAIL || process.env.EMAIL_USER || "admin@galactic-3d.com";
+export const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "aabid@galactic-3d.com";
 
 // ─────────────────────────────────────────────────────────────
 // LAYER 5: Blocked / Disposable Email Domains
@@ -332,7 +332,7 @@ https://www.galactic-3d.com`;
         <p style="font-size: 14px; line-height: 1.6; color: #374151;">Our team may contact you via email, phone, or WhatsApp regarding your inquiry, quotation request, training application, career application, event registration, consultation request, or other related services.</p>
         <p style="font-size: 14px; line-height: 1.6; color: #374151;">Thank you for your interest in Galactic 3D.</p>
         <div style="margin: 24px 0; padding: 16px; background: #f9fafb; border-left: 4px solid #D32F2F; border-radius: 4px; font-size: 13px; color: #4b5563;">
-          <strong>Official Contact Email:</strong> admin@galactic-3d.com
+          <strong>Official Contact Email:</strong> aabid@galactic-3d.com
         </div>
         <p style="font-size: 13px; color: #6b7280; margin-bottom: 0;">Regards,<br /><strong>Galactic 3D Team</strong><br /><a href="https://www.galactic-3d.com" style="color: #D32F2F; text-decoration: none;">https://www.galactic-3d.com</a></p>
       </div>
@@ -340,6 +340,15 @@ https://www.galactic-3d.com`;
   `;
 
   return { to: email, subject: "Thank You for Contacting Galactic 3D", text, html };
+}
+
+export function shouldSendUserAutoReply(email) {
+  const senderEmail = String(email || "").trim();
+  return (
+    process.env.ENABLE_USER_AUTOREPLY !== "false" &&
+    validateEmail(senderEmail) &&
+    senderEmail.toLowerCase() !== ADMIN_EMAIL.trim().toLowerCase()
+  );
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -417,13 +426,13 @@ export async function processCentralizedSubmission(payload = {}, attachments = [
   const adminEmailContent = buildAdminEmailContent(data);
 
   // Trigger User Auto-Reply only if enabled, valid, and within destination rate limit
-  const isAutoReplyEnabled = process.env.ENABLE_USER_AUTOREPLY !== "false";
-  if (isAutoReplyEnabled && payload.email && validateEmail(payload.email)) {
+  const senderEmail = String(payload.email || "").trim();
+  if (shouldSendUserAutoReply(senderEmail)) {
     // Only send if recipient has not received an auto-reply within the past hour
-    if (checkDestinationRateLimit(payload.email, 1, 60 * 60 * 1000)) {
-      const userAutoReply = buildUserAutoReplyEmail(data);
+    if (checkDestinationRateLimit(senderEmail, 1, 60 * 60 * 1000)) {
+      const userAutoReply = buildUserAutoReplyEmail({ ...data, email: senderEmail });
       sendSmtpMail({
-        to: payload.email,
+        to: senderEmail,
         fromName: "Galactic 3D",
         subject: userAutoReply.subject,
         text: userAutoReply.text,
@@ -433,7 +442,7 @@ export async function processCentralizedSubmission(payload = {}, attachments = [
         console.warn("[EMAIL_NOTICE] Auto-reply send notice:", autoReplyErr.message);
       });
     } else {
-      console.warn(`[EMAIL_SECURITY] Auto-reply rate-limited for recipient: ${payload.email}`);
+      console.warn(`[EMAIL_SECURITY] Auto-reply rate-limited for recipient: ${senderEmail}`);
     }
   }
 
@@ -452,6 +461,17 @@ export async function processCentralizedSubmission(payload = {}, attachments = [
   } catch (adminErr) {
     console.warn("[EMAIL_NOTICE] Admin SMTP notification notice:", adminErr.message);
     adminResult = { success: false, error: adminErr.message };
+  }
+
+  if (!adminResult.success) {
+    const failureMessage = adminResult.skipped
+      ? "Email is not configured on this server. Please contact us by phone or WhatsApp."
+      : "Email delivery failed. Please try again later.";
+    console.error(
+      "[EMAIL_FAILURE] Admin notification was not delivered:",
+      adminResult.reason || adminResult.error || "Unknown SMTP error"
+    );
+    throw new Error(failureMessage);
   }
 
   return {

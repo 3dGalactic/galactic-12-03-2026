@@ -193,10 +193,14 @@ export async function POST(req) {
     });
   } catch (error) {
     console.error("Centralized Contact Form API Error:", error);
+    const message = error.message ===
+      "Email is not configured on this server. Please contact us by phone or WhatsApp."
+      ? error.message
+      : "Failed to send message. Please try again.";
     return NextResponse.json(
       {
         success: false,
-        message: "Failed to send message. Please try again.",
+        message,
         error: error.message,
         recipient: ADMIN_EMAIL,
       },

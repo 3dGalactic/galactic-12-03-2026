@@ -79,10 +79,10 @@ export default function EmailTeamModal({ isOpen, onClose }) {
     }
   };
 
-  const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=admin@galactic-3d.com&su=${encodeURIComponent(
+  const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=aabid@galactic-3d.com&su=${encodeURIComponent(
     formData.subject
   )}&body=${encodeURIComponent(formData.message)}`;
-  const mailtoUrl = `mailto:admin@galactic-3d.com?subject=${encodeURIComponent(
+  const mailtoUrl = `mailto:aabid@galactic-3d.com?subject=${encodeURIComponent(
     formData.subject
   )}&body=${encodeURIComponent(formData.message)}`;
 
@@ -121,7 +121,7 @@ export default function EmailTeamModal({ isOpen, onClose }) {
             </div>
             <div>
               <h3 className="text-base font-extrabold text-white">Email Galactic 3D Team</h3>
-              <p className="text-xs text-zinc-400">Direct recipient: <span className="text-white font-mono">admin@galactic-3d.com</span></p>
+              <p className="text-xs text-zinc-400">Direct recipient: <span className="text-white font-mono">aabid@galactic-3d.com</span></p>
             </div>
           </div>
 
@@ -141,7 +141,7 @@ export default function EmailTeamModal({ isOpen, onClose }) {
               <CheckCircle2 size={40} className="text-emerald-600 mx-auto" />
               <h4 className="text-lg font-bold text-gray-900">Email Sent Successfully!</h4>
               <p className="text-xs text-gray-600 leading-relaxed">
-                Your message has been delivered to <strong className="text-gray-900">admin@galactic-3d.com</strong>. Our team will get back to you within 24 hours.
+                Your message has been delivered to <strong className="text-gray-900">aabid@galactic-3d.com</strong>. Our team will get back to you within 24 hours.
               </p>
               <button
                 onClick={() => {
@@ -232,7 +232,7 @@ export default function EmailTeamModal({ isOpen, onClose }) {
                 disabled={submitting}
                 className="w-full btn-corporate-primary justify-center text-xs py-3"
               >
-                {submitting ? "Sending Email..." : "Send Email to admin@galactic-3d.com"} <Send size={14} />
+                {submitting ? "Sending Email..." : "Send Email to aabid@galactic-3d.com"} <Send size={14} />
               </button>
 
             </form>

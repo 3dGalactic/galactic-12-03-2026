@@ -44,6 +44,8 @@ export default function TrainingPage() {
   const [selectedProgramDetail, setSelectedProgramDetail] = useState(null);
   const [activeEnrollId, setActiveEnrollId] = useState(null);
   const [enrollSuccessId, setEnrollSuccessId] = useState(null);
+  const [quickEnrollSubmitting, setQuickEnrollSubmitting] = useState(false);
+  const [quickEnrollError, setQuickEnrollError] = useState("");
   
   // DIRECT PHOTO LIGHTBOX VIEWER STATE
   const [photoLightbox, setPhotoLightbox] = useState(null); // { src, caption, list, index, title }
@@ -52,6 +54,7 @@ export default function TrainingPage() {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [enrollError, setEnrollError] = useState("");
   const [consentText, setConsentText] = useState("");
   const [consentValid, setConsentValid] = useState(false);
   const [consentError, setConsentError] = useState(false);
@@ -195,11 +198,13 @@ export default function TrainingPage() {
     }
     setConsentError(false);
     setIsSubmitting(true);
+    setEnrollError("");
 
     const courseTitle = selectedCourse ? selectedCourse.title : "General Additive Training Program";
+    let didSucceed = false;
 
     try {
-      await fetch("/api/training", {
+      const response = await fetch("/api/training", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -212,18 +217,64 @@ export default function TrainingPage() {
           sourcePage: "Training Page",
         }),
       });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Unable to submit enrollment. Please try again.");
+      }
 
+      didSucceed = true;
       setSubmitted(true);
     } catch (err) {
       console.error("Enrollment error:", err);
-      setSubmitted(true);
+      setEnrollError(err.message || "Unable to submit enrollment. Please try again.");
     } finally {
       setIsSubmitting(false);
-      setTimeout(() => {
-        setShowEnrollModal(false);
-        setSubmitted(false);
-        setFormData({ name: "", email: "", phone: "", institution: "", interests: "" });
-      }, 4000);
+      if (didSucceed) {
+        setTimeout(() => {
+          setShowEnrollModal(false);
+          setSubmitted(false);
+          setFormData({ name: "", email: "", phone: "", institution: "", interests: "" });
+        }, 4000);
+      }
+    }
+  };
+
+  const handleQuickEnrollSubmit = async (e, program) => {
+    e.preventDefault();
+    setQuickEnrollError("");
+    setQuickEnrollSubmitting(true);
+
+    const formValues = new FormData(e.currentTarget);
+    const name = String(formValues.get("name") || "").trim();
+    const email = String(formValues.get("email") || "").trim();
+    const phone = String(formValues.get("phone") || "").trim();
+    const organization = String(formValues.get("organization") || "").trim();
+
+    try {
+      const response = await fetch("/api/training", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          email,
+          phone,
+          organization,
+          trainingType: program.title,
+          message: `Quick enrollment request for ${program.title}.`,
+          sourcePage: "Training Page - Quick Enrollment",
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Unable to submit enrollment. Please try again.");
+      }
+
+      setEnrollSuccessId(program.id);
+    } catch (err) {
+      console.error("Quick enrollment error:", err);
+      setQuickEnrollError(err.message || "Unable to submit enrollment. Please try again.");
+    } finally {
+      setQuickEnrollSubmitting(false);
     }
   };
 
@@ -747,10 +798,7 @@ export default function TrainingPage() {
                             </div>
                           ) : (
                             <form
-                              onSubmit={(e) => {
-                                e.preventDefault();
-                                setEnrollSuccessId(prog.id);
-                              }}
+                              onSubmit={(e) => handleQuickEnrollSubmit(e, prog)}
                               className="space-y-2.5 my-auto"
                             >
                               <div>
@@ -758,32 +806,53 @@ export default function TrainingPage() {
                                 <input
                                   type="text"
                                   required
+                                  name="name"
                                   placeholder="e.g. Rahul Sharma"
                                   className="w-full px-3 py-1.5 text-xs rounded-lg bg-zinc-800 border border-zinc-700 text-white focus:border-[#D32F2F] focus:outline-hidden"
                                 />
                               </div>
-                              <div>
-                                <label className="block text-[10px] font-bold text-zinc-300 mb-0.5">Phone / WhatsApp *</label>
-                                <input
-                                  type="tel"
-                                  required
-                                  placeholder="+91 98765 43210"
-                                  className="w-full px-3 py-1.5 text-xs rounded-lg bg-zinc-800 border border-zinc-700 text-white focus:border-[#D32F2F] focus:outline-hidden"
-                                />
+                              <div className="grid grid-cols-2 gap-2">
+                                <div>
+                                  <label className="block text-[10px] font-bold text-zinc-300 mb-0.5">Phone / WhatsApp *</label>
+                                  <input
+                                    type="tel"
+                                    required
+                                    name="phone"
+                                    placeholder="+91 98765 43210"
+                                    className="w-full px-3 py-1.5 text-xs rounded-lg bg-zinc-800 border border-zinc-700 text-white focus:border-[#D32F2F] focus:outline-hidden"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-[10px] font-bold text-zinc-300 mb-0.5">Email *</label>
+                                  <input
+                                    type="email"
+                                    required
+                                    name="email"
+                                    placeholder="name@example.com"
+                                    className="w-full px-3 py-1.5 text-xs rounded-lg bg-zinc-800 border border-zinc-700 text-white focus:border-[#D32F2F] focus:outline-hidden"
+                                  />
+                                </div>
                               </div>
                               <div>
                                 <label className="block text-[10px] font-bold text-zinc-300 mb-0.5">School / Institution</label>
                                 <input
                                   type="text"
+                                  name="organization"
                                   placeholder="School Name"
                                   className="w-full px-3 py-1.5 text-xs rounded-lg bg-zinc-800 border border-zinc-700 text-white focus:border-[#D32F2F] focus:outline-hidden"
                                 />
                               </div>
+                              {quickEnrollError && (
+                                <p role="alert" className="text-[10px] text-red-300 font-semibold">
+                                  {quickEnrollError}
+                                </p>
+                              )}
                               <button
                                 type="submit"
-                                className="w-full py-2.5 bg-[#D32F2F] hover:bg-red-700 text-white text-xs font-extrabold uppercase tracking-wider rounded-xl transition shadow-md cursor-pointer mt-1"
+                                disabled={quickEnrollSubmitting}
+                                className="w-full py-2.5 bg-[#D32F2F] hover:bg-red-700 text-white text-xs font-extrabold uppercase tracking-wider rounded-xl transition shadow-md cursor-pointer mt-1 disabled:opacity-60"
                               >
-                                Confirm Enrollment
+                                {quickEnrollSubmitting ? "Submitting..." : "Confirm Enrollment"}
                               </button>
                             </form>
                           )}
@@ -912,10 +981,7 @@ export default function TrainingPage() {
                             </div>
                           ) : (
                             <form
-                              onSubmit={(e) => {
-                                e.preventDefault();
-                                setEnrollSuccessId(prog.id);
-                              }}
+                              onSubmit={(e) => handleQuickEnrollSubmit(e, prog)}
                               className="space-y-2.5 my-auto"
                             >
                               <div>
@@ -923,32 +989,53 @@ export default function TrainingPage() {
                                 <input
                                   type="text"
                                   required
+                                  name="name"
                                   placeholder="e.g. Rahul Sharma"
                                   className="w-full px-3 py-1.5 text-xs rounded-lg bg-zinc-800 border border-zinc-700 text-white focus:border-[#D32F2F] focus:outline-hidden"
                                 />
                               </div>
-                              <div>
-                                <label className="block text-[10px] font-bold text-zinc-300 mb-0.5">Phone / WhatsApp *</label>
-                                <input
-                                  type="tel"
-                                  required
-                                  placeholder="+91 98765 43210"
-                                  className="w-full px-3 py-1.5 text-xs rounded-lg bg-zinc-800 border border-zinc-700 text-white focus:border-[#D32F2F] focus:outline-hidden"
-                                />
+                              <div className="grid grid-cols-2 gap-2">
+                                <div>
+                                  <label className="block text-[10px] font-bold text-zinc-300 mb-0.5">Phone / WhatsApp *</label>
+                                  <input
+                                    type="tel"
+                                    required
+                                    name="phone"
+                                    placeholder="+91 98765 43210"
+                                    className="w-full px-3 py-1.5 text-xs rounded-lg bg-zinc-800 border border-zinc-700 text-white focus:border-[#D32F2F] focus:outline-hidden"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-[10px] font-bold text-zinc-300 mb-0.5">Email *</label>
+                                  <input
+                                    type="email"
+                                    required
+                                    name="email"
+                                    placeholder="name@example.com"
+                                    className="w-full px-3 py-1.5 text-xs rounded-lg bg-zinc-800 border border-zinc-700 text-white focus:border-[#D32F2F] focus:outline-hidden"
+                                  />
+                                </div>
                               </div>
                               <div>
                                 <label className="block text-[10px] font-bold text-zinc-300 mb-0.5">Institution / College</label>
                                 <input
                                   type="text"
+                                  name="organization"
                                   placeholder="College Name"
                                   className="w-full px-3 py-1.5 text-xs rounded-lg bg-zinc-800 border border-zinc-700 text-white focus:border-[#D32F2F] focus:outline-hidden"
                                 />
                               </div>
+                              {quickEnrollError && (
+                                <p role="alert" className="text-[10px] text-red-300 font-semibold">
+                                  {quickEnrollError}
+                                </p>
+                              )}
                               <button
                                 type="submit"
-                                className="w-full py-2.5 bg-[#D32F2F] hover:bg-red-700 text-white text-xs font-extrabold uppercase tracking-wider rounded-xl transition shadow-md cursor-pointer mt-1"
+                                disabled={quickEnrollSubmitting}
+                                className="w-full py-2.5 bg-[#D32F2F] hover:bg-red-700 text-white text-xs font-extrabold uppercase tracking-wider rounded-xl transition shadow-md cursor-pointer mt-1 disabled:opacity-60"
                               >
-                                Confirm Enrollment
+                                {quickEnrollSubmitting ? "Submitting..." : "Confirm Enrollment"}
                               </button>
                             </form>
                           )}
@@ -1330,10 +1417,7 @@ export default function TrainingPage() {
                             </div>
                           ) : (
                             <form
-                              onSubmit={(e) => {
-                                e.preventDefault();
-                                setEnrollSuccessId(prog.id);
-                              }}
+                              onSubmit={(e) => handleQuickEnrollSubmit(e, prog)}
                               className="space-y-2.5 my-auto"
                             >
                               <div>
@@ -1341,32 +1425,53 @@ export default function TrainingPage() {
                                 <input
                                   type="text"
                                   required
+                                  name="name"
                                   placeholder="e.g. Rahul Sharma"
                                   className="w-full px-3 py-1.5 text-xs rounded-lg bg-zinc-800 border border-zinc-700 text-white focus:border-[#D32F2F] focus:outline-hidden"
                                 />
                               </div>
-                              <div>
-                                <label className="block text-[10px] font-bold text-zinc-300 mb-0.5">Phone / WhatsApp *</label>
-                                <input
-                                  type="tel"
-                                  required
-                                  placeholder="+91 98765 43210"
-                                  className="w-full px-3 py-1.5 text-xs rounded-lg bg-zinc-800 border border-zinc-700 text-white focus:border-[#D32F2F] focus:outline-hidden"
-                                />
+                              <div className="grid grid-cols-2 gap-2">
+                                <div>
+                                  <label className="block text-[10px] font-bold text-zinc-300 mb-0.5">Phone / WhatsApp *</label>
+                                  <input
+                                    type="tel"
+                                    required
+                                    name="phone"
+                                    placeholder="+91 98765 43210"
+                                    className="w-full px-3 py-1.5 text-xs rounded-lg bg-zinc-800 border border-zinc-700 text-white focus:border-[#D32F2F] focus:outline-hidden"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-[10px] font-bold text-zinc-300 mb-0.5">Email *</label>
+                                  <input
+                                    type="email"
+                                    required
+                                    name="email"
+                                    placeholder="name@example.com"
+                                    className="w-full px-3 py-1.5 text-xs rounded-lg bg-zinc-800 border border-zinc-700 text-white focus:border-[#D32F2F] focus:outline-hidden"
+                                  />
+                                </div>
                               </div>
                               <div>
                                 <label className="block text-[10px] font-bold text-zinc-300 mb-0.5">Company / Organization</label>
                                 <input
                                   type="text"
+                                  name="organization"
                                   placeholder="Company Name"
                                   className="w-full px-3 py-1.5 text-xs rounded-lg bg-zinc-800 border border-zinc-700 text-white focus:border-[#D32F2F] focus:outline-hidden"
                                 />
                               </div>
+                              {quickEnrollError && (
+                                <p role="alert" className="text-[10px] text-red-300 font-semibold">
+                                  {quickEnrollError}
+                                </p>
+                              )}
                               <button
                                 type="submit"
-                                className="w-full py-2.5 bg-[#D32F2F] hover:bg-red-700 text-white text-xs font-extrabold uppercase tracking-wider rounded-xl transition shadow-md cursor-pointer mt-1"
+                                disabled={quickEnrollSubmitting}
+                                className="w-full py-2.5 bg-[#D32F2F] hover:bg-red-700 text-white text-xs font-extrabold uppercase tracking-wider rounded-xl transition shadow-md cursor-pointer mt-1 disabled:opacity-60"
                               >
-                                Confirm Enrollment
+                                {quickEnrollSubmitting ? "Submitting..." : "Confirm Enrollment"}
                               </button>
                             </form>
                           )}
@@ -1553,6 +1658,12 @@ export default function TrainingPage() {
                     className="w-full px-3.5 py-2 text-xs rounded-xl bg-gray-50 border border-gray-300 text-[#111111] placeholder:text-gray-400 focus:border-[#D32F2F] focus:bg-white focus:outline-hidden transition-colors resize-none"
                   />
                 </div>
+
+                {enrollError && (
+                  <p role="alert" className="text-sm font-semibold text-red-700">
+                    {enrollError}
+                  </p>
+                )}
 
                 {/* CONSENT BOX */}
                 <ConsentBox

@@ -106,8 +106,12 @@ export async function POST(req) {
     });
   } catch (error) {
     console.error("Training API Error:", error);
+    const message = error.message ===
+      "Email is not configured on this server. Please contact us by phone or WhatsApp."
+      ? error.message
+      : "Failed to send message. Please try again.";
     return NextResponse.json(
-      { success: false, message: "Failed to send message. Please try again.", recipient: ADMIN_EMAIL },
+      { success: false, message, recipient: ADMIN_EMAIL },
       { status: 500 }
     );
   }
